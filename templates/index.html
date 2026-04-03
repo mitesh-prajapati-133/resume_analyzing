@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+     <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            text-align: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            background: white;
+            width: 60%;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0px 0px 15px gray;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        textarea {
+            width: 90%;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 5px;
+        }
+
+        input {
+            margin: 10px;
+        }
+
+        button {
+            padding: 12px 25px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .loading {
+            font-size: 18px;
+            color: orange;
+            margin-top: 15px;
+        }
+
+        .result {
+            margin-top: 20px;
+            text-align: left;
+            padding: 10px;
+            background: #f1f8ff;
+            border-radius: 10px;
+        }
+
+        .card {
+            padding: 10px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0px 0px 5px gray;
+        }
+    </style>
+</head>
+<body>
+    
+<div class="container">
+
+    <h2>AI Resume Screening System</h2>
+
+    <textarea id="jd" rows="5" placeholder="Enter Job Description"></textarea><br>
+
+    <input type="file" id="resumes" multiple accept=".pdf,.docx"><br>
+
+    <button onclick="analyze()">Analyze Resumes</button>
+
+    <div id="loading" class="loading"></div>
+
+    <div id="output" class="result"></div>
+
+</div>
+
+<script>
+function analyze() {
+    let jd = document.getElementById("jd").value;
+    let files = document.getElementById("resumes").files;
+
+    if (jd === "" || files.length === 0) {
+        alert("Please enter job description and upload resumes");
+        return;
+    }
+ let names = [];
+    for (let i = 0; i < files.length; i++) {
+        let baseName = files[i].name.replace(/\.(pdf|docx)$/i, "");
+        if (names.includes(baseName)) {
+            alert("Duplicate resume found: " + files[i].name + " — same resume cannot be uploaded twice!");
+            return;
+        }
+        names.push(baseName);
+    }
+    let formData = new FormData();
+    formData.append("job_description", jd);
+
+    for (let i = 0; i < files.length; i++) {
+        formData.append("resumes", files[i]);
+    }
+
+    // Loading effect
+    document.getElementById("loading").innerHTML = "⏳ Analyzing resumes... please wait...";
+    document.getElementById("output").innerHTML = "";
+
+   
+
+      fetch("/analyze", {
+    method: "POST",
+    body: formData
+})
+.then(response => response.json())
+.then(data => {
+
+    document.getElementById("loading").innerHTML = "";
+
+    let output = "<h3>Candidate Ranking:</h3>";
+
+    data.forEach((item, index) => {
+        output += `
+            <div class="card">
+                <b>Rank ${item.Rank}</b><br>
+                Resume ${item.Resume}<br>
+                Score: ${item.Score}<br>
+                Skills Found: ${item["Skills Found"]}<br>
+                Extra Sections: ${item["Extra Sections"]}<br>
+                Feedback: ${item.Feedback}
+            </div>
+        `;
+    });
+
+    document.getElementById("output").innerHTML = output;
+})
+.catch(error => {
+    document.getElementById("loading").innerHTML = "";
+    document.getElementById("output").innerHTML = "❌ Error occurred. Check backend.";
+});
+
+}
+</script>
+</body>
+</html>
